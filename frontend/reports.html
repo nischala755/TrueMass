@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - TrueMass</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚗️</div>
+                    <div class="logo-text">
+                        <h1>TrueMass</h1><span>Mass Balance System</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <span class="nav-section-title">Main Menu</span>
+                    <a href="/" class="nav-item"><i class="fas fa-chart-pie"></i><span>Dashboard</span></a>
+                    <a href="/studies" class="nav-item"><i class="fas fa-flask"></i><span>Studies</span></a>
+                    <a href="/analysis" class="nav-item"><i class="fas fa-microscope"></i><span>Analysis</span></a>
+                    <a href="/reports" class="nav-item active"><i class="fas fa-file-alt"></i><span>Reports</span></a>
+                </div>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <header class="page-header">
+                <div class="page-title">
+                    <h1>Reports</h1>
+                    <p>Generate and export mass balance reports</p>
+                </div>
+            </header>
+
+            <section class="card slide-up" style="margin-bottom: var(--space-xl);">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-file-export"></i> Generate Report</h3>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                    <div class="form-group">
+                        <label class="form-label">Select Study</label>
+                        <select class="form-input" id="report-study">
+                            <option value="">Select a study...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Report Type</label>
+                        <select class="form-input" id="report-type">
+                            <option value="full">Full Analysis Report</option>
+                            <option value="summary">Executive Summary</option>
+                            <option value="regulatory">Regulatory Submission</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="generateReport()"><i class="fas fa-download"></i> Generate
+                    Report</button>
+            </section>
+
+            <section class="card slide-up" id="report-content" style="display: none;">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-scroll"></i> Report Preview</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="printReport()"><i class="fas fa-print"></i>
+                        Print</button>
+                </div>
+                <div id="report-body"
+                    style="background: var(--bg-tertiary); padding: var(--space-xl); border-radius: var(--radius-md);">
+                </div>
+            </section>
+
+            <section class="card slide-up" style="margin-top: var(--space-xl);">
+                <div class="card-header">
+                    <h3 class="card-title"><i class="fas fa-info-circle"></i> About TrueMass</h3>
+                </div>
+                <div style="max-width: 800px;">
+                    <p><strong>TrueMass</strong> is a systematic, decision-driven mass balance evaluation system
+                        designed to improve the interpretation of forced degradation studies.</p>
+                    <h4 style="margin: var(--space-lg) 0 var(--space-sm);">Mass Balance Models</h4>
+                    <ul style="color: var(--text-secondary); padding-left: var(--space-lg);">
+                        <li><strong>SMB</strong> - Simple Mass Balance: API% + Total Degradants%</li>
+                        <li><strong>AMB</strong> - Absolute Mass Balance: (Recovered / Theoretical) × 100</li>
+                        <li><strong>AMBD</strong> - Absolute Mass Balance Deficiency: 100% - AMB%</li>
+                        <li><strong>RMB</strong> - Relative Mass Balance: (Final API / Initial API) × 100</li>
+                        <li><strong>RMBD</strong> - Relative Mass Balance Deficiency: 100% - RMB%</li>
+                    </ul>
+                    <h4 style="margin: var(--space-lg) 0 var(--space-sm);">Validation Thresholds</h4>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-md);">
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: var(--success);">≥98%</div>
+                            <div class="stat-label">Pass (Recovery)</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: var(--warning);">95-98%</div>
+                            <div class="stat-label">Warning</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value" style="color: var(--danger);">&lt;95%</div>
+                            <div class="stat-label">Fail</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/static/js/api.js"></script>
+    <script>
+        async function init() {
+            const studies = await api.getStudies();
+            const select = document.getElementById('report-study');
+            studies.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.name} (${s.api_name})`;
+                select.appendChild(opt);
+            });
+        }
+
+        async function generateReport() {
+            const studyId = document.getElementById('report-study').value;
+            const type = document.getElementById('report-type').value;
+            if (!studyId) return alert('Please select a study');
+
+            const study = await api.getStudy(studyId);
+            const results = study.analysis_results || [];
+
+            let html = `<h2 style="margin-bottom: var(--space-lg);">${study.name}</h2>`;
+            html += `<p><strong>API:</strong> ${study.api_name} | <strong>Analyst:</strong> ${study.analyst || 'N/A'}</p>`;
+            html += `<p><strong>Generated:</strong> ${new Date().toLocaleString()}</p>`;
+            html += `<hr style="border-color: var(--border-color); margin: var(--space-lg) 0;">`;
+
+            if (results.length) {
+                const avg = { smb: 0, amb: 0, ambd: 0, rmb: 0, rmbd: 0, score: 0 };
+                results.forEach(r => { avg.smb += r.smb_value || 0; avg.amb += r.amb_value || 0; avg.ambd += r.ambd_value || 0; avg.rmb += r.rmb_value || 0; avg.rmbd += r.rmbd_value || 0; avg.score += r.overall_score || 0; });
+                Object.keys(avg).forEach(k => avg[k] = (avg[k] / results.length).toFixed(2));
+
+                html += `<h3>Summary Results</h3>`;
+                html += `<table style="width:100%; margin: var(--space-md) 0;"><thead><tr><th>Model</th><th>Average Value</th></tr></thead><tbody>`;
+                html += `<tr><td>SMB</td><td>${avg.smb}%</td></tr>`;
+                html += `<tr><td>AMB</td><td>${avg.amb}%</td></tr>`;
+                html += `<tr><td>AMBD</td><td>${avg.ambd}%</td></tr>`;
+                html += `<tr><td>RMB</td><td>${avg.rmb}%</td></tr>`;
+                html += `<tr><td>RMBD</td><td>${avg.rmbd}%</td></tr>`;
+                html += `<tr><td><strong>Overall Score</strong></td><td><strong>${avg.score}</strong></td></tr></tbody></table>`;
+            }
+
+            document.getElementById('report-body').innerHTML = html;
+            document.getElementById('report-content').style.display = 'block';
+        }
+
+        function printReport() { window.print(); }
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

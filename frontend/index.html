@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrueMass - Mass Balance Evaluation System</title>
+    <meta name="description" content="Systematic, decision-driven mass balance evaluation system for forced degradation studies in pharmaceutical development.">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚗️</div>
+                    <div class="logo-text">
+                        <h1>TrueMass</h1>
+                        <span>Mass Balance System</span>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <span class="nav-section-title">Main Menu</span>
+                    <a href="/" class="nav-item active">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/studies" class="nav-item">
+                        <i class="fas fa-flask"></i>
+                        <span>Studies</span>
+                        <span class="nav-badge" id="studies-count">0</span>
+                    </a>
+                    <a href="/analysis" class="nav-item">
+                        <i class="fas fa-microscope"></i>
+                        <span>Analysis</span>
+                    </a>
+                    <a href="/reports" class="nav-item">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reports</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section">
+                    <span class="nav-section-title">Quick Actions</span>
+                    <div class="nav-item" onclick="openNewStudyModal()">
+                        <i class="fas fa-plus-circle"></i>
+                        <span>New Study</span>
+                    </div>
+                    <div class="nav-item" onclick="runQuickAnalysis()">
+                        <i class="fas fa-bolt"></i>
+                        <span>Quick Calculate</span>
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <span class="nav-section-title">Models</span>
+                    <div class="nav-item" data-tooltip="Simple Mass Balance">
+                        <i class="fas fa-equals"></i>
+                        <span>SMB Calculator</span>
+                    </div>
+                    <div class="nav-item" data-tooltip="Absolute Mass Balance">
+                        <i class="fas fa-balance-scale"></i>
+                        <span>AMB Calculator</span>
+                    </div>
+                    <div class="nav-item" data-tooltip="Relative Mass Balance">
+                        <i class="fas fa-percentage"></i>
+                        <span>RMB Calculator</span>
+                    </div>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">AD</div>
+                    <div class="user-details">
+                        <h4>Analyst Demo</h4>
+                        <span>R&D Department</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Page Header -->
+            <header class="page-header">
+                <div class="page-title">
+                    <h1>Dashboard Overview</h1>
+                    <p>Real-time mass balance analysis and method performance insights</p>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="refreshDashboard()">
+                        <i class="fas fa-sync-alt"></i>
+                        Refresh
+                    </button>
+                    <button class="btn btn-primary" onclick="openNewStudyModal()">
+                        <i class="fas fa-plus"></i>
+                        New Study
+                    </button>
+                </div>
+            </header>
+
+            <!-- Statistics Cards -->
+            <section class="stat-cards" id="stat-cards">
+                <div class="stat-card slide-up stagger-1">
+                    <div class="stat-icon primary">
+                        <i class="fas fa-flask"></i>
+                    </div>
+                    <div class="stat-value" id="total-studies">--</div>
+                    <div class="stat-label">Total Studies</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-arrow-up"></i>
+                        Active in system
+                    </div>
+                </div>
+                
+                <div class="stat-card slide-up stagger-2">
+                    <div class="stat-icon info">
+                        <i class="fas fa-vials"></i>
+                    </div>
+                    <div class="stat-value" id="total-samples">--</div>
+                    <div class="stat-label">Total Samples</div>
+                    <div class="stat-change positive">
+                        <i class="fas fa-database"></i>
+                        Analyzed
+                    </div>
+                </div>
+                
+                <div class="stat-card info slide-up stagger-3">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-value" id="avg-score">--</div>
+                    <div class="stat-label">Avg. Performance Score</div>
+                    <div class="stat-change">
+                        <i class="fas fa-star"></i>
+                        Method Quality Index
+                    </div>
+                </div>
+                
+                <div class="stat-card warning slide-up stagger-4">
+                    <div class="stat-icon danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-value" id="issues-count">--</div>
+                    <div class="stat-label">Issues Detected</div>
+                    <div class="stat-change negative">
+                        <i class="fas fa-flag"></i>
+                        Require attention
+                    </div>
+                </div>
+            </section>
+
+            <!-- Mass Balance Summary Grid -->
+            <section class="card slide-up stagger-5" style="margin-bottom: var(--space-xl);">
+                <div class="card-header">
+                    <h3 class="card-title">
+                        <i class="fas fa-balance-scale-right"></i>
+                        Mass Balance Models Overview
+                    </h3>
+                    <div class="card-actions">
+                        <button class="btn btn-ghost btn-sm" data-tooltip="View Details">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mass-balance-grid" id="mass-balance-grid">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-grid">
+                <!-- Mass Balance Comparison -->
+                <div class="chart-container slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-bar"></i>
+                            Mass Balance Comparison
+                        </h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="massBalanceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Model Performance Radar -->
+                <div class="chart-container slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-spider"></i>
+                            Model Performance
+                        </h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="performanceRadar"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Degradant Distribution -->
+                <div class="chart-container slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-pie-chart"></i>
+                            Status Distribution
+                        </h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="statusDistribution"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Trend Analysis -->
+                <div class="chart-container slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-area"></i>
+                            Score Trends
+                        </h3>
+                    </div>
+                    <div class="chart-wrapper">
+                        <canvas id="scoreTrend"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recent Studies & Recommendations -->
+            <section class="charts-grid" style="margin-top: var(--space-xl);">
+                <!-- Recent Studies -->
+                <div class="card slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-clock"></i>
+                            Recent Analyses
+                        </h3>
+                        <a href="/studies" class="btn btn-ghost btn-sm">View All</a>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Study</th>
+                                    <th>API</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recent-analyses">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <!-- Recommendations -->
+                <div class="card slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-lightbulb"></i>
+                            Key Recommendations
+                        </h3>
+                    </div>
+                    <div class="recommendations-list" id="recommendations-list">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- New Study Modal -->
+    <div class="modal-overlay" id="new-study-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Create New Study</h3>
+                <button class="modal-close" onclick="closeModal('new-study-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="new-study-form">
+                    <div class="form-group">
+                        <label class="form-label">Study Name *</label>
+                        <input type="text" class="form-input" id="study-name" placeholder="e.g., Amlodipine FD Study" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">API Name *</label>
+                        <input type="text" class="form-input" id="api-name" placeholder="e.g., Amlodipine Besylate" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-input" id="study-description" placeholder="Brief description of the study..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Analyst Name</label>
+                        <input type="text" class="form-input" id="analyst-name" placeholder="Your name">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('new-study-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="createStudy()">
+                    <i class="fas fa-plus"></i>
+                    Create Study
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Calculator Modal -->
+    <div class="modal-overlay" id="quick-calc-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Quick Mass Balance Calculator</h3>
+                <button class="modal-close" onclick="closeModal('quick-calc-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="quick-calc-form">
+                    <div class="form-group">
+                        <label class="form-label">Initial API % (default 100)</label>
+                        <input type="number" class="form-input" id="calc-initial-api" value="100" step="0.1">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Final API % *</label>
+                        <input type="number" class="form-input" id="calc-final-api" placeholder="e.g., 85.5" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Total Degradants % *</label>
+                        <input type="number" class="form-input" id="calc-degradants" placeholder="e.g., 12.5" step="0.1" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Recovered Mass %</label>
+                        <input type="number" class="form-input" id="calc-recovered" placeholder="Auto-calculated if empty" step="0.1">
+                    </div>
+                </form>
+                
+                <!-- Results Section -->
+                <div id="calc-results" style="display: none; margin-top: var(--space-xl);">
+                    <h4 style="margin-bottom: var(--space-md);">Calculation Results</h4>
+                    <div class="mass-balance-grid" id="calc-mb-grid"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('quick-calc-modal')">Close</button>
+                <button class="btn btn-primary" onclick="calculateQuick()">
+                    <i class="fas fa-calculator"></i>
+                    Calculate
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

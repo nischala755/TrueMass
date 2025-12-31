@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studies - TrueMass</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚗️</div>
+                    <div class="logo-text">
+                        <h1>TrueMass</h1><span>Mass Balance System</span>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <span class="nav-section-title">Main Menu</span>
+                    <a href="/" class="nav-item"><i class="fas fa-chart-pie"></i><span>Dashboard</span></a>
+                    <a href="/studies" class="nav-item active"><i class="fas fa-flask"></i><span>Studies</span></a>
+                    <a href="/analysis" class="nav-item"><i class="fas fa-microscope"></i><span>Analysis</span></a>
+                    <a href="/reports" class="nav-item"><i class="fas fa-file-alt"></i><span>Reports</span></a>
+                </div>
+            </nav>
+        </aside>
+        <main class="main-content">
+            <header class="page-header">
+                <div class="page-title">
+                    <h1>Studies</h1>
+                    <p>Manage forced degradation studies</p>
+                </div>
+                <button class="btn btn-primary" onclick="openModal()"><i class="fas fa-plus"></i> New Study</button>
+            </header>
+            <div class="tabs">
+                <button class="tab active" data-tab="all">All</button>
+                <button class="tab" data-tab="active">Active</button>
+            </div>
+            <section class="study-grid" id="studies-grid"></section>
+        </main>
+    </div>
+    <div class="modal-overlay" id="modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title">Create Study</h3>
+                <button class="modal-close" onclick="closeModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group"><label class="form-label">Study Name *</label><input type="text"
+                        class="form-input" id="study-name" required></div>
+                <div class="form-group"><label class="form-label">API Name *</label><input type="text"
+                        class="form-input" id="api-name" required></div>
+                <div class="form-group"><label class="form-label">Description</label><textarea class="form-input"
+                        id="description"></textarea></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="createStudy()">Create</button>
+            </div>
+        </div>
+    </div>
+    <script src="/static/js/api.js"></script>
+    <script>
+        let studies = [], filter = 'all';
+        async function init() { studies = await api.getStudies(); render(); setupTabs(); }
+        function render() {
+            const grid = document.getElementById('studies-grid');
+            let list = filter === 'all' ? studies : studies.filter(s => s.status === filter);
+            grid.innerHTML = list.length ? list.map(s => `
+                <div class="study-card" onclick="location.href='/analysis?study=${s.id}'">
+                    <div class="study-header"><div><h4 class="study-title">${s.name}</h4><span class="study-api">${s.api_name}</span></div>
+                    <span class="badge badge-${s.status === 'active' ? 'info' : 'pass'}">${s.status?.toUpperCase() || 'ACTIVE'}</span></div>
+                    <div class="study-meta"><div class="study-meta-item"><span>Samples</span><span>${s.sample_count || 0}</span></div>
+                    <div class="study-meta-item"><span>Analyst</span><span>${s.analyst || 'N/A'}</span></div></div>
+                </div>`).join('') : '<div class="card" style="grid-column:1/-1;text-align:center;padding:2rem"><p>No studies found</p></div>';
+        }
+        function setupTabs() { document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.remove('active')); t.classList.add('active'); filter = t.dataset.tab; render(); }); }
+        function openModal() { document.getElementById('modal').classList.add('active'); }
+        function closeModal() { document.getElementById('modal').classList.remove('active'); }
+        async function createStudy() {
+            const name = document.getElementById('study-name').value, apiName = document.getElementById('api-name').value;
+            if (!name || !apiName) return alert('Fill required fields');
+            await api.createStudy({ name, api_name: apiName, description: document.getElementById('description').value });
+            closeModal(); init();
+        }
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis - TrueMass</title>
+    <meta name="description" content="Detailed mass balance analysis view for forced degradation studies.">
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">⚗️</div>
+                    <div class="logo-text">
+                        <h1>TrueMass</h1>
+                        <span>Mass Balance System</span>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <span class="nav-section-title">Main Menu</span>
+                    <a href="/" class="nav-item">
+                        <i class="fas fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="/studies" class="nav-item">
+                        <i class="fas fa-flask"></i>
+                        <span>Studies</span>
+                    </a>
+                    <a href="/analysis" class="nav-item active">
+                        <i class="fas fa-microscope"></i>
+                        <span>Analysis</span>
+                    </a>
+                    <a href="/reports" class="nav-item">
+                        <i class="fas fa-file-alt"></i>
+                        <span>Reports</span>
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">AD</div>
+                    <div class="user-details">
+                        <h4>Analyst Demo</h4>
+                        <span>R&D Department</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Page Header -->
+            <header class="page-header">
+                <div class="page-title">
+                    <h1 id="analysis-title">Mass Balance Analysis</h1>
+                    <p id="analysis-subtitle">Select a study to view detailed analysis</p>
+                </div>
+                <div class="header-actions">
+                    <select class="form-input" id="study-select" style="width: 300px;">
+                        <option value="">Select a study...</option>
+                    </select>
+                    <button class="btn btn-primary" id="run-analysis-btn" disabled>
+                        <i class="fas fa-play"></i>
+                        Run Analysis
+                    </button>
+                </div>
+            </header>
+
+            <!-- Analysis Results -->
+            <div id="analysis-content" style="display: none;">
+                <!-- Overall Score -->
+                <section class="card slide-up" style="margin-bottom: var(--space-xl);">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-tachometer-alt"></i>
+                            Method Performance Score
+                        </h3>
+                        <span class="badge" id="overall-status">--</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: var(--space-2xl);">
+                        <div class="score-circle">
+                            <svg viewBox="0 0 120 120">
+                                <circle class="bg" cx="60" cy="60" r="54" />
+                                <circle class="progress" id="score-progress" cx="60" cy="60" r="54" />
+                            </svg>
+                            <div class="value" id="overall-score">--</div>
+                        </div>
+                        <div>
+                            <h4 id="study-recommendation" style="color: var(--text-secondary); max-width: 600px;">
+                                Recommendation will appear after analysis.
+                            </h4>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Mass Balance Grid -->
+                <section class="card slide-up" style="margin-bottom: var(--space-xl);">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-balance-scale-right"></i>
+                            Mass Balance Models Summary
+                        </h3>
+                    </div>
+                    <div class="mass-balance-grid" id="analysis-mb-grid">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+
+                <!-- Charts Row -->
+                <section class="charts-grid" style="margin-bottom: var(--space-xl);">
+                    <div class="chart-container">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-chart-bar"></i>
+                                Condition Comparison
+                            </h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="conditionChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i class="fas fa-spider"></i>
+                                Model Radar
+                            </h3>
+                        </div>
+                        <div class="chart-wrapper">
+                            <canvas id="analysisRadar"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Sample Results Table -->
+                <section class="card slide-up" style="margin-bottom: var(--space-xl);">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-table"></i>
+                            Sample Results
+                        </h3>
+                    </div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Stress Condition</th>
+                                    <th>Time</th>
+                                    <th>SMB</th>
+                                    <th>AMB</th>
+                                    <th>AMBD</th>
+                                    <th>RMB</th>
+                                    <th>RMBD</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="samples-table">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Recommendations -->
+                <section class="card slide-up">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-lightbulb"></i>
+                            Recommendations
+                        </h3>
+                    </div>
+                    <div class="recommendations-list" id="analysis-recommendations">
+                        <!-- Populated by JS -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="card" style="text-align: center; padding: var(--space-2xl);">
+                <i class="fas fa-microscope"
+                    style="font-size: 4rem; color: var(--text-muted); margin-bottom: var(--space-lg);"></i>
+                <h2>Select a Study to Analyze</h2>
+                <p style="max-width: 500px; margin: 0 auto;">
+                    Choose a study from the dropdown above to view detailed mass balance analysis,
+                    comparative charts, and actionable recommendations.
+                </p>
+            </div>
+        </main>
+    </div>
+
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script>
+        let currentStudyId = null;
+        let studyData = null;
+
+        async function init() {
+            // Populate study dropdown
+            try {
+                const studies = await api.getStudies();
+                const select = document.getElementById('study-select');
+
+                studies.forEach(study => {
+                    const option = document.createElement('option');
+                    option.value = study.id;
+                    option.textContent = `${study.name} (${study.api_name})`;
+                    select.appendChild(option);
+                });
+
+                // Check URL params
+                const params = new URLSearchParams(window.location.search);
+                const studyParam = params.get('study');
+                if (studyParam) {
+                    select.value = studyParam;
+                    loadStudyAnalysis(studyParam);
+                }
+
+                // Event listeners
+                select.addEventListener('change', (e) => {
+                    if (e.target.value) {
+                        loadStudyAnalysis(e.target.value);
+                    } else {
+                        document.getElementById('analysis-content').style.display = 'none';
+                        document.getElementById('empty-state').style.display = 'block';
+                        document.getElementById('run-analysis-btn').disabled = true;
+                    }
+                });
+
+                document.getElementById('run-analysis-btn').addEventListener('click', runAnalysis);
+
+            } catch (error) {
+                console.error('Failed to load studies:', error);
+            }
+        }
+
+        async function loadStudyAnalysis(studyId) {
+            currentStudyId = studyId;
+            document.getElementById('run-analysis-btn').disabled = false;
+
+            try {
+                // Get study details
+                studyData = await api.getStudy(studyId);
+
+                // Update header
+                document.getElementById('analysis-title').textContent = studyData.name;
+                document.getElementById('analysis-subtitle').textContent = `API: ${studyData.api_name}`;
+
+                // Show analysis content
+                document.getElementById('empty-state').style.display = 'none';
+                document.getElementById('analysis-content').style.display = 'block';
+
+                // Get analysis results
+                const results = studyData.analysis_results || [];
+
+                if (results.length > 0) {
+                    displayResults(results);
+                } else {
+                    // No results yet, run analysis automatically
+                    await runAnalysis();
+                }
+
+            } catch (error) {
+                console.error('Failed to load study:', error);
+            }
+        }
+
+        async function runAnalysis() {
+            if (!currentStudyId) return;
+
+            try {
+                const analysisResult = await api.runAnalysis(currentStudyId);
+                displayResults(analysisResult.sample_results, analysisResult.study_summary);
+            } catch (error) {
+                console.error('Analysis failed:', error);
+            }
+        }
+
+        function displayResults(results, studySummary = null) {
+            // Calculate averages
+            const avg = {
+                smb: 0, amb: 0, ambd: 0, rmb: 0, rmbd: 0, score: 0
+            };
+
+            results.forEach(r => {
+                avg.smb += r.smb_value || r.smb || 0;
+                avg.amb += r.amb_value || r.amb || 0;
+                avg.ambd += r.ambd_value || r.ambd || 0;
+                avg.rmb += r.rmb_value || r.rmb || 0;
+                avg.rmbd += r.rmbd_value || r.rmbd || 0;
+                avg.score += r.overall_score || 0;
+            });
+
+            const count = results.length || 1;
+            Object.keys(avg).forEach(k => avg[k] = avg[k] / count);
+
+            // Update overall score
+            const score = studySummary?.average_score || avg.score;
+            document.getElementById('overall-score').textContent = score.toFixed(1);
+
+            // Update score circle
+            const progress = document.getElementById('score-progress');
+            const circumference = 2 * Math.PI * 54;
+            const offset = circumference - (score / 100) * circumference;
+            progress.style.strokeDashoffset = offset;
+
+            // Determine status
+            let status = 'pass';
+            if (score < 80) status = 'fail';
+            else if (score < 90) status = 'warning';
+
+            const statusBadge = document.getElementById('overall-status');
+            statusBadge.textContent = status.toUpperCase();
+            statusBadge.className = `badge badge-${status}`;
+
+            // Update recommendation
+            document.getElementById('study-recommendation').textContent =
+                studySummary?.study_recommendation ||
+                (status === 'pass' ? 'Method demonstrates good mass balance characteristics.' :
+                    status === 'warning' ? 'Method shows some areas of concern. Review recommendations below.' :
+                        'Method requires improvement. Address critical issues before proceeding.');
+
+            // Update MB grid
+            displayMBGrid(avg);
+
+            // Update charts
+            if (typeof window.chartUtils !== 'undefined') {
+                window.chartUtils.createConditionComparisonChart('conditionChart', results);
+                window.chartUtils.createPerformanceRadar('analysisRadar', avg);
+            }
+
+            // Update samples table
+            displaySamplesTable(results);
+
+            // Load recommendations
+            loadRecommendations();
+        }
+
+        function displayMBGrid(avg) {
+            const grid = document.getElementById('analysis-mb-grid');
+            const models = [
+                { key: 'smb', name: 'SMB', fullName: 'Simple Mass Balance', isDeficiency: false },
+                { key: 'amb', name: 'AMB', fullName: 'Absolute Mass Balance', isDeficiency: false },
+                { key: 'ambd', name: 'AMBD', fullName: 'Absolute MB Deficiency', isDeficiency: true },
+                { key: 'rmb', name: 'RMB', fullName: 'Relative Mass Balance', isDeficiency: false },
+                { key: 'rmbd', name: 'RMBD', fullName: 'Relative MB Deficiency', isDeficiency: true }
+            ];
+
+            grid.innerHTML = models.map(model => {
+                const value = avg[model.key] || 0;
+                const status = getStatus(value, model.isDeficiency);
+                return `
+                    <div class="mb-item ${status}">
+                        <div class="mb-label">${model.name}</div>
+                        <div class="mb-value">${value.toFixed(1)}%</div>
+                        <div class="mb-status ${status}">${status.toUpperCase()}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function displaySamplesTable(results) {
+            const tbody = document.getElementById('samples-table');
+
+            tbody.innerHTML = results.map(r => `
+                <tr>
+                    <td><strong>${r.stress_condition || '-'}</strong></td>
+                    <td>${r.time_point || '-'}</td>
+                    <td class="status-${getStatus(r.smb_value || r.smb || 0, false)}">
+                        ${(r.smb_value || r.smb || 0).toFixed(1)}%
+                    </td>
+                    <td class="status-${getStatus(r.amb_value || r.amb || 0, false)}">
+                        ${(r.amb_value || r.amb || 0).toFixed(1)}%
+                    </td>
+                    <td class="status-${getStatus(r.ambd_value || r.ambd || 0, true)}">
+                        ${(r.ambd_value || r.ambd || 0).toFixed(1)}%
+                    </td>
+                    <td class="status-${getStatus(r.rmb_value || r.rmb || 0, false)}">
+                        ${(r.rmb_value || r.rmb || 0).toFixed(1)}%
+                    </td>
+                    <td class="status-${getStatus(r.rmbd_value || r.rmbd || 0, true)}">
+                        ${(r.rmbd_value || r.rmbd || 0).toFixed(1)}%
+                    </td>
+                    <td><strong>${(r.overall_score || 0).toFixed(1)}</strong></td>
+                    <td>
+                        <span class="badge badge-${r.status || 'info'}">
+                            ${(r.status || 'N/A').toUpperCase()}
+                        </span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        async function loadRecommendations() {
+            try {
+                const recsData = await api.getRecommendations(currentStudyId);
+                const container = document.getElementById('analysis-recommendations');
+                const recs = recsData.recommendations || [];
+
+                if (recs.length === 0) {
+                    container.innerHTML = `
+                        <div style="text-align: center; color: var(--text-muted); padding: var(--space-xl);">
+                            <i class="fas fa-check-circle" style="font-size: 2rem; color: var(--success);"></i>
+                            <p style="margin-top: var(--space-md);">No issues detected. All criteria met.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = recs.map(rec => `
+                    <div class="recommendation-item ${rec.priority}">
+                        <div class="rec-icon">
+                            <i class="fas ${getRecIcon(rec.priority)}"></i>
+                        </div>
+                        <div class="rec-content">
+                            <h4>${rec.issue || 'Issue'}</h4>
+                            <p>${rec.recommendation || ''}</p>
+                            <div class="rec-category">
+                                ${rec.category || 'General'} • ${rec.source_condition || ''}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to load recommendations:', error);
+            }
+        }
+
+        function getStatus(value, isDeficiency) {
+            if (isDeficiency) {
+                if (value <= 2) return 'pass';
+                if (value <= 5) return 'warning';
+                return 'fail';
+            } else {
+                if (value >= 98) return 'pass';
+                if (value >= 95) return 'warning';
+                return 'fail';
+            }
+        }
+
+        function getRecIcon(priority) {
+            switch (priority) {
+                case 'critical': return 'fa-exclamation-circle';
+                case 'high': return 'fa-exclamation-triangle';
+                case 'medium': return 'fa-info-circle';
+                default: return 'fa-lightbulb';
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+
+    <style>
+        .status-pass {
+            color: var(--success);
+        }
+
+        .status-warning {
+            color: var(--warning);
+        }
+
+        .status-fail {
+            color: var(--danger);
+        }
+
+        .score-circle .progress {
+            stroke-dasharray: 339.292;
+            transition: stroke-dashoffset 1s ease-out;
+        }
+    </style>
+</body>
+
+</html>
